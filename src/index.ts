@@ -7,6 +7,7 @@
  * "openssf-scorecard" as their default provider for the `main.merge`
  * stage, the security meta plugin dispatches scan runs to this provider.
  */
+import { readFileSync } from "node:fs";
 import { ProviderRegistry, TelemetryEmitter, createLifecycleHooks } from "@vibecontrols/plugin-sdk";
 import type {
   HostServices,
@@ -18,7 +19,22 @@ import type {
 import { ScorecardProvider } from "./provider.js";
 
 const PLUGIN_NAME = "security-scorecard";
-const PLUGIN_VERSION = "2026.528.4";
+function readPackageVersion(): string {
+  try {
+    const pkgPath = new URL("../package.json", import.meta.url);
+    const parsed = JSON.parse(readFileSync(pkgPath, "utf-8")) as {
+      version?: unknown;
+    };
+    if (typeof parsed.version === "string" && parsed.version.trim()) {
+      return parsed.version.trim();
+    }
+  } catch {
+    /* fallback below if package.json is unavailable */
+  }
+  return "0.0.0";
+}
+
+const PLUGIN_VERSION = readPackageVersion();
 
 export const createPlugin: VibePluginFactory = (_ctx: ProfileContext): VibePlugin => {
   const provider = new ScorecardProvider();
